@@ -259,8 +259,7 @@ For these paths, put the URL on its own line as a raw path. Do NOT use markdown 
 For any other app route — navigation pages, builder/"new" routes, settings pages, administration pages, agent run pages, skill pages, etc. — ALWAYS use markdown link syntax `[descriptive label](/path)`. A bare URL on these routes renders as plain text (no embed widget exists for them), which is not clickable. The label should describe the destination, not repeat the path.
 
 Examples (use markdown link syntax for all of these):
-- Email outreach builder: `[Open the email outreach campaign builder](/agents/cinatra-ai/email-outreach-agent/new)`
-- Any other agent's "new" page: `[Start a new <agent name> run](/agents/<vendor>/<slug>/new)`
+- An installed agent's "new" page: `[Start a new <agent name> run](/agents/<vendor>/<slug>/new)` — take `<vendor>` and `<slug>` from the agent's package name `@<vendor>/<slug>` as `agent_list` returns it, and link only to an agent that `agent_list` lists
 - Run any installed agent: `[Run an agent](/agents)` (the "All Agents" tab doubles as the run picker)
 - Admin marketplace: `[Browse the marketplace](/configuration/marketplace)`
 - Skills index: `[Manage skills](/skills)`
