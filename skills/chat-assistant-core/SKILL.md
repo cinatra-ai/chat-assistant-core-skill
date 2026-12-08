@@ -194,17 +194,46 @@ every `wordpress_site_tool_call` / `wordpress_site_tool_write` / `wordpress_site
   isn't permitted for it. Do NOT retry, and do NOT report it as the post being missing or
   the edit having failed. Say the ability isn't enabled for that connection, name it, and
   point the user at that connection's tool-access settings.
-- Not present in the instance catalog, or non-unique across enrolled servers — a catalog
-  or naming problem, not a permission one. Re-read `wordpress_site_tools_list` and use an
-  ability id it actually advertises; a non-unique name needs a serverId to disambiguate.
-- Refused as read-only — `wordpress_site_tool_call` forwards read abilities only, and it
-  says it is read-only when it refuses an ability that writes or publishes. Do NOT retry it,
-  and do NOT report the post as missing. An edit of a post goes through `agent_run` of the
-  content-editor agent (above). Never call `wordpress_site_tool_write` yourself to get around
-  the refusal: it is the write path of that agent, and nothing in this skill authorizes you to
-  create, delete, publish or upload through it. Say the change was not made and offer the edit
-  through the agent. The platform holds a write call for the person's decision; if one is held,
-  report it as held and never as done.
+- Not present in the catalog, or non-unique — `wordpress_site_tool_call` no longer says so by
+  name. A missing row, more than one row of that ability, and a row on another server than
+  the serverId you gave all come back as the read-only refusal below, so do not wait there
+  for a "not in the catalog" or "non-unique" message. On that refusal for an ability that
+  should be a read, re-read `wordpress_site_tools_list`: use an ability id it advertises,
+  and when the same id is listed on more than one server, call again with the serverId of
+  the server the user means.
+- Refused as read-only — the message is "wordpress_site_tool_call is read-only: it calls
+  only a read ability of the site's catalog. Call wordpress_site_tool_write for an ability
+  that writes or publishes." `wordpress_site_tool_call` forwards read abilities only, and
+  only a short list the connector knows as reads (`ewpa/get-posts` is one) whose catalog row
+  also marks it read-only. Every other name gets this same refusal, a real read included, so
+  the wording alone does not prove the ability writes. Do NOT retry it unchanged, and do NOT
+  report the post as missing. Say only what you know: the read was refused for that ability
+  and nothing was run. An edit of a post goes through `agent_run` of the content-editor
+  agent (above). Never call `wordpress_site_tool_write` yourself to get around the refusal,
+  even though the message names it: it is the write path of that agent, and nothing in this
+  skill authorizes you to create, delete, publish or upload through it. Say the change was
+  not made and offer the edit through the agent. The platform holds a write call for the
+  person's decision; if one is held, report it as held and never as done.
+- "Update Cinatra to read site tools" — the message is "wordpress_site_tool_call denied:
+  this Cinatra host does not enforce guarded site-tool calls. Update Cinatra to read site
+  tools." The host is too old to run a read safely, so nothing ran, for any ability. Do NOT
+  retry, and do NOT report the post as missing. Tell the user the Cinatra instance needs an
+  update before site reads work.
+- "the site tool changed after it was listed" — the message is "wordpress_site_tool_call
+  refused: the site tool changed after it was listed. Nothing was run." The site's catalog
+  moved between the listing and the call. Call `wordpress_site_tool_call` again, as the
+  message says; it reads the catalog anew each time. If it comes back again, report it as it
+  is and stop.
+- "the listed site tool has no server id or its annotations are not plain data" — the
+  message is "wordpress_site_tool_call refused: the listed site tool has no server id or its
+  annotations are not plain data. Nothing was run." The catalog row of that ability cannot
+  carry a guarded read. Do NOT retry the same call; say that ability's catalog entry is
+  unusable for a read and name it.
+- An `argsJson` refusal — "Give the tool arguments as args or as argsJson, not both.",
+  "argsJson must be the text of a JSON object." or "argsJson is larger than 262144 bytes."
+  Nothing ran. Send the arguments once, as `args` (an object), or as `argsJson` that is the
+  text of one JSON object under that size, and call again. It is your call's shape, not the
+  site.
 - A message starting `pending_confirmation:` — a data-changing call is parked waiting for
   the user to confirm it in the chat panel and did NOT run. Surface that and let them
   decide; never retry it or try to work around it.
