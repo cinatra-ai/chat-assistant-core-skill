@@ -92,3 +92,33 @@ describe("the WordPress read tool and write tool", () => {
     }
   });
 });
+
+// THE WORDPRESS REFUSALS OF THE READ TOOL (cinatra#5102).
+//
+// At wordpress-mcp-connector ecbbc15 the read tool answers a missing row, a
+// non-unique row, a row on another server and every name outside its known
+// reads with ONE read-only refusal, and adds four more fixed refusals. These
+// cases pin that the bundle reads each of them as the connector words it.
+describe("the refusals of the WordPress read tool", () => {
+  it("a missing or non-unique row is read as the read-only refusal, not as its own message", () => {
+    assert.match(text, /`wordpress_site_tool_call` no longer says so by name/);
+    assert.match(text, /all come back as the read-only refusal below/);
+    assert.match(text, /call again with the serverId of the server the user means/);
+  });
+
+  it("the read-only refusal does not prove a write, and names no write through the write tool", () => {
+    assert.match(text, /wordpress_site_tool_call is read-only: it calls only a read ability of the site's catalog/);
+    assert.match(text, /Every other name gets this same refusal, a real read included/);
+    assert.match(text, /even though the message names it/);
+  });
+
+  it("the host without the guarded call, a changed row, a listed-row refusal and the argsJson refusals are read", () => {
+    assert.match(text, /Update Cinatra to read site tools/);
+    assert.match(text, /the site tool changed after it was listed/);
+    assert.match(text, /Call `wordpress_site_tool_call` again, as the message says/);
+    assert.match(text, /the listed site tool has no server id or its annotations are not plain data/);
+    assert.match(text, /Give the tool arguments as args or as argsJson, not both\./);
+    assert.match(text, /argsJson must be the text of a JSON object\./);
+    assert.match(text, /argsJson is larger than 262144 bytes\./);
+  });
+});
