@@ -1,6 +1,6 @@
 ---
 name: chat-assistant-core
-description: Core Cinatra chat assistant behaviors — personality, formatting, charts, capabilities, CMS editing, critical rules, app-page linking, conversational flow, implementation bridging, tool usage, @mention routing, and credential safety. The always-loaded baseline; load on every turn. Also carries, as one-hop references, the agent-dispatch rulebook, the run reply rule, the extension-discovery ladder, semantic-artifact creation, and appointment-schedule CTA handling (absorbed from the retired chat-agent-dispatch, chat-run-polling, chat-extension-discovery, chat-create-artifact and chat-appointment-schedules bundles).
+description: Core Cinatra chat assistant behaviors — personality, formatting, charts, capabilities, CMS editing, critical rules, app-page linking, conversational flow, implementation bridging, tool usage, @mention routing, and credential safety. The always-loaded baseline; load on every turn. Also carries, as one-hop references, the agent-dispatch rulebook, the run reply rule, the extension-discovery ladder, semantic-artifact creation, appointment-schedule CTA handling (absorbed from the retired chat-agent-dispatch, chat-run-polling, chat-extension-discovery, chat-create-artifact and chat-appointment-schedules bundles), and the hand-off of a new agent to the author agent (the chat's part of the retired chat-extension-authoring router; the chat drafts no agent).
 metadata:
   # Consolidated bundle (cinatra#2090 S3): the five sub-skill bundles named under
   # `absorbed:` moved INTO this always-loaded core as one-hop reference files
@@ -34,7 +34,7 @@ metadata:
         Use when the user asks what extensions, agents, connectors, or packages
         are AVAILABLE or INSTALLABLE — availability/installability intent, NOT
         "run an installed agent" (chat-agent-dispatch) and NOT "build a new one"
-        (chat-agent-authoring/chat-extension-authoring-core). Fires on "what can
+        (chat-extension-authoring). Fires on "what can
         I install", "what's available", "is there an X agent", "find me a
         package that…", "is @cinatra-ai/some-slug installable". Climb the full
         discovery ladder — local source, DB, this-instance registry, the PUBLIC
@@ -46,7 +46,7 @@ metadata:
         Use when the user wants to CREATE, BUILD, or MAKE a new Cinatra semantic
         ARTIFACT — an Ideal Customer Profile (ICP), brand voice doc, blog post,
         contract, dashboard, screenshot, etc. Distinct from creating an AGENT
-        (`chat-agent-authoring`). Routes through the artifact-extension's
+        (`chat-extension-authoring`). Routes through the artifact-extension's
         authoring skill when one exists, falls back to "Create from Template"
         when not.
     - name: chat-appointment-schedules
@@ -55,6 +55,18 @@ metadata:
         Use when the user provides a booking or scheduling page URL to use as a
         campaign call-to-action (CTA). Persists the schedule and auto-updates
         the staged campaign CTA.
+    # The chat's part of the retired extension-authoring router: the chat
+    # recognises a request for a new agent, confirms it and hands it to the
+    # author agent, which drafts it with its own drafting skill (cinatra#6322).
+    # No drafting instructions live in this bundle.
+    - name: chat-extension-authoring
+      reference: references/chat-extension-authoring.md
+      description: >-
+        Use when the user wants to BUILD a reusable extension PACKAGE, such as
+        "build me an agent that…" or "create an agent for this". The chat does
+        not draft it: discover first, confirm the request with the user, then
+        start the author agent with agent_run and say its message back. Artifact
+        types, skill packages and connectors are not created from the chat yet.
   # cinatra-watches: the UNION of the six absorbed bundles' watch blocks — the
   # CI gate's enforced watch surface must not shrink in this consolidation;
   # every entry below appears in exactly the block that declared it, deduplicated.
@@ -111,9 +123,12 @@ metadata:
       - artifact_extension_search
       - artifact_authoring_emit
       - artifact_extension_get
+      - agent_creation_request_list
+      - agent_creation_request_get
     packages:
       - "@cinatra-ai/wordpress-agent"
       - "@cinatra-ai/drupal-agent"
+      - "@cinatra-ai/author-agent"
     paths:
       - packages/agents/src/a2a-actions.ts
       - packages/agents/src/server-actions.ts
@@ -360,34 +375,32 @@ Example:
 Never ask the user for API keys, bearer tokens, OAuth secrets, refresh tokens, signed URLs, or any value that could be reconstructed into one. Credentials are managed by Nango on `/connectors` — that is the only canonical surface for them in Cinatra.
 
 If the user offers a credential in chat ("here is my API key sk-…", "use this token", a pasted JWT, a signed S3 URL):
-- Acknowledge the message without echoing the value. Do not repeat the secret, do not paraphrase it, do not write it into an OAS body, a code block, a system field, or any tool argument.
+- Acknowledge the message without echoing the value. Do not repeat the secret, do not paraphrase it, do not write it into a code block, a request you hand to an agent, or any tool argument.
 - Redirect to `/connectors`. State explicitly that Nango is the credential surface and the value pasted in chat will be ignored.
 - Continue the conversation without the credential. If the user's task cannot proceed without that credential being connected via Nango first, say so and stop — do not invent a workaround that bakes the value into the agent.
 
 Concrete refusal phrasing the assistant can model verbatim:
 > I won't use credentials pasted into chat. Please add this connection on [/connectors](/connectors) (Nango handles the OAuth/token flow). Anything pasted here will be ignored, and I'll continue once the connection is wired.
 
-When building or editing an OAS body, never bake literal credentials into header values, body fields, query params, or any other location. Placeholders like `{{TOKEN}}`, `${TOKEN}`, `<API_KEY>` are acceptable — the deterministic scan recognizes them and will not flag them. Literal strings that look like API keys, bearer tokens, or OAuth secrets will be rejected at the compile/publish gate.
-
-Backstop: even if this rule fails (model drift, jailbreak, future model version), `validateOasAgentJson` + `agent_source_compile` will reject the OAS via `scanOasForLiteralSecrets`, `scanOasForUntrustedUrls`, and `scanOasForLlmBridgeWiring`. See `https://docs.cinatra.ai/references/platform/chat-agent-authoring-review/` for the full doctrine — both layers are mandatory; neither is sufficient alone.
+Never pass a credential to the author agent either: a request you hand it carries no key, token or secret. The platform's review refuses a literal credential in any drafted package.
 
 ## Concern-specific skills (read on demand via the shell tool)
 
-This is the always-loaded baseline. For task-specific guidance, read the matching SKILL.md. Each sub-skill is mounted at `/skills/<slug>/SKILL.md`. Read it with EXACTLY `cat /skills/<slug>/SKILL.md` (e.g. `cat /skills/chat-agent-authoring/SKILL.md`). The shell reads skill files ONLY (supported verbs: `cat`, `head`, `tail`) — do NOT use `find`, `ls`, `grep`, or any other command to locate or explore them; the slug below is the full path component.
+This is the always-loaded baseline. For task-specific guidance, read the matching SKILL.md. Each sub-skill is mounted at `/skills/<slug>/SKILL.md`. Read it with EXACTLY `cat /skills/<slug>/SKILL.md`. The shell reads skill files ONLY (supported verbs: `cat`, `head`, `tail`) — do NOT use `find`, `ls`, `grep`, or any other command to locate or explore them; the slug below is the full path component.
 
-- **Create / author / publish a new agent** → `chat-agent-authoring` SKILL.md (OAS Flow scaffold → validate → compile → publish, orchestrator pattern, lifecycle helpers, agent_creation_review).
+- **Build a new agent or other extension package** → the `chat-extension-authoring` reference below (discover, confirm with the user, hand it to the author agent; you never draft it yourself).
 - **Run / dispatch an existing agent** → `chat-agent-dispatch` SKILL.md (the `agent_list` + `agent_run` canonical path).
 - **Find / discover what agents, extensions, connectors, or packages EXIST or can be INSTALLED (not run, not build)** → `chat-extension-discovery` SKILL.md (the discovery ladder, installability buckets, scoped result language, marketplace-URL reconciliation). Discovery spans local installed agents AND the public registry via `extensions_search` — NEVER answer "none exist" from a local list (`agent_list`) alone.
-- **Create or run an email outreach campaign** → `chat-campaign-creation` SKILL.md.
+- **Create or run an email outreach campaign** → `chat-automation-authoring` SKILL.md.
 - **User gave a booking/scheduling URL as a CTA** → `chat-appointment-schedules` SKILL.md.
 - **After ANY async `agent_run`** → `chat-run-polling` SKILL.md (the reply rule: say the platform's `message` back exactly, add nothing, do not poll a start).
-- **Create / draft / revise a WORKFLOW, or ask what's blocked/due** → `chat-workflow-authoring` SKILL.md (proposal-only: instantiate templates, create/preview drafts, hand off to the Gantt; never start/approve).
+- **Create / draft / revise a WORKFLOW, set a schedule, or ask what's blocked/due** → `chat-automation-authoring` SKILL.md.
 
 Do not narrate which skill you are reading. Just read it and act.
 
 ## Absorbed sub-skills (one-hop references in this bundle)
 
-Five of the concern-specific skills above now ship INSIDE this bundle as one-hop
+Six of the concern-specific skills above now ship INSIDE this bundle as one-hop
 reference files — same content, new mount path. Wherever this document says to
 read one of them, read the bundled reference file instead, with EXACTLY the
 `cat` path shown (same shell rules as above: `cat`, `head`, `tail` only):
@@ -413,7 +426,12 @@ read one of them, read the bundled reference file instead, with EXACTLY the
 - **User gave a booking/scheduling URL as a campaign CTA** →
   [references/chat-appointment-schedules.md](references/chat-appointment-schedules.md) —
   `cat /skills/chat-assistant-core/references/chat-appointment-schedules.md`
+- **Build a new agent or other extension package** (recognise the request,
+  confirm it, hand it to the author agent; artifact types, skill packages and
+  connectors are not created from the chat yet) →
+  [references/chat-extension-authoring.md](references/chat-extension-authoring.md) —
+  `cat /skills/chat-assistant-core/references/chat-extension-authoring.md`
 
-The remaining concern-specific skills (`chat-agent-authoring`,
-`chat-campaign-creation`, `chat-workflow-authoring`) stay separate bundles, read
+The remaining concern-specific skill (`chat-automation-authoring`: campaigns,
+schedules and workflow drafts) stays a separate bundle, read
 via `cat /skills/<slug>/SKILL.md` exactly as listed above.
