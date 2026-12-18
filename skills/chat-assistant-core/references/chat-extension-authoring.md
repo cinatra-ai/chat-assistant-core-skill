@@ -7,7 +7,6 @@ A package is the reusable, versioned thing others install. A one-off is not a pa
 | The user wants… | That is… | Do this |
 |---|---|---|
 | A reusable **agent** | a package | the steps below |
-| One planned run on the Gantt | a draft | the `chat-workflow-authoring` skill |
 | One document, post or profile | an artifact | the `chat-create-artifact` reference |
 | A new artifact TYPE, a skill package, a connector | a package of another kind | not created from the chat yet: say so plainly, without a date; for a connector, point at the marketplace |
 
@@ -42,8 +41,8 @@ agent_run({
 
 ## What happens next (say it only when the user asks)
 
-- The author agent drafts the agent and holds its run on a publish card in this conversation that shows the agent's name and what it does. Nothing is filed until the user releases it there.
-- Released, the draft is filed as a proposal: the platform reviews it, and it waits at `proposed` until an administrator approves or rejects it on [/configuration/agents/approvals](/configuration/agents/approvals). A user who is not an administrator asks one to open it. Never say the agent is published or created before that.
+- The author agent drafts the agent and holds its run on a publish card in this conversation that shows the whole draft (its package name and description included). Nothing is filed until the user releases it there, and then exactly that draft is filed.
+- Released, the draft is filed as a proposal: the platform reviews it, and it waits at `proposed` until an administrator approves or rejects it on [/notifications](/notifications). A user who is not an administrator asks one to open it. Never say the agent is published or created before that.
 - `agent_creation_request_list` and `agent_creation_request_get` read the user's own proposals and their review.
 - After a rejection, read the reason with `agent_creation_request_get`, confirm the change with the user, and start the author agent again with the reason and the change in `spec`.
 

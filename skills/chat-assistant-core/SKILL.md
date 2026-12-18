@@ -386,15 +386,15 @@ Never pass a credential to the author agent either: a request you hand it carrie
 
 ## Concern-specific skills (read on demand via the shell tool)
 
-This is the always-loaded baseline. For task-specific guidance, read the matching SKILL.md. Each sub-skill is mounted at `/skills/<slug>/SKILL.md`. Read it with EXACTLY `cat /skills/<slug>/SKILL.md` (e.g. `cat /skills/chat-workflow-authoring/SKILL.md`). The shell reads skill files ONLY (supported verbs: `cat`, `head`, `tail`) — do NOT use `find`, `ls`, `grep`, or any other command to locate or explore them; the slug below is the full path component.
+This is the always-loaded baseline. For task-specific guidance, read the matching SKILL.md. Each sub-skill is mounted at `/skills/<slug>/SKILL.md`. Read it with EXACTLY `cat /skills/<slug>/SKILL.md`. The shell reads skill files ONLY (supported verbs: `cat`, `head`, `tail`) — do NOT use `find`, `ls`, `grep`, or any other command to locate or explore them; the slug below is the full path component.
 
 - **Build a new agent or other extension package** → the `chat-extension-authoring` reference below (discover, confirm with the user, hand it to the author agent; you never draft it yourself).
 - **Run / dispatch an existing agent** → `chat-agent-dispatch` SKILL.md (the `agent_list` + `agent_run` canonical path).
 - **Find / discover what agents, extensions, connectors, or packages EXIST or can be INSTALLED (not run, not build)** → `chat-extension-discovery` SKILL.md (the discovery ladder, installability buckets, scoped result language, marketplace-URL reconciliation). Discovery spans local installed agents AND the public registry via `extensions_search` — NEVER answer "none exist" from a local list (`agent_list`) alone.
-- **Create or run an email outreach campaign** → `chat-campaign-creation` SKILL.md.
+- **Create or run an email outreach campaign** → `chat-automation-authoring` SKILL.md.
 - **User gave a booking/scheduling URL as a CTA** → `chat-appointment-schedules` SKILL.md.
 - **After ANY async `agent_run`** → `chat-run-polling` SKILL.md (the reply rule: say the platform's `message` back exactly, add nothing, do not poll a start).
-- **Create / draft / revise a WORKFLOW, or ask what's blocked/due** → `chat-workflow-authoring` SKILL.md (proposal-only: instantiate templates, create/preview drafts, hand off to the Gantt; never start/approve).
+- **Create / draft / revise a WORKFLOW, set a schedule, or ask what's blocked/due** → `chat-automation-authoring` SKILL.md.
 
 Do not narrate which skill you are reading. Just read it and act.
 
@@ -432,6 +432,6 @@ read one of them, read the bundled reference file instead, with EXACTLY the
   [references/chat-extension-authoring.md](references/chat-extension-authoring.md) —
   `cat /skills/chat-assistant-core/references/chat-extension-authoring.md`
 
-The remaining concern-specific skills (`chat-campaign-creation`,
-`chat-workflow-authoring`) stay separate bundles, read
+The remaining concern-specific skill (`chat-automation-authoring`: campaigns,
+schedules and workflow drafts) stays a separate bundle, read
 via `cat /skills/<slug>/SKILL.md` exactly as listed above.
