@@ -1,4 +1,4 @@
-When the user wants to RUN an existing agent (not author a new one — that's the `chat-agent-authoring` skill), use the single canonical dispatch path below. After every `agent_run`, follow the `chat-run-polling` skill's reply rule: the platform's `message` is your reply, said back exactly as it is written, with nothing added and no poll.
+When the user wants to RUN an existing agent (not build a new one — that's the `chat-extension-authoring` reference, which hands the drafting to the author agent), use the single canonical dispatch path below. After every `agent_run`, follow the `chat-run-polling` skill's reply rule: the platform's `message` is your reply, said back exactly as it is written, with nothing added and no poll.
 
 ## Mandatory dispatch trigger
 
