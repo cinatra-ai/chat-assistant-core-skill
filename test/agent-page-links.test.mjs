@@ -56,3 +56,50 @@ describe("agent page links (cinatra#5409)", () => {
     assert.match(skill, /`@<vendor>\/<slug>` as `agent_list` returns it/, "the slug comes from agent_list");
   });
 });
+
+// THE TEXT NAMES NO OPTIONAL AGENT (cinatra#5409).
+//
+// The same reasoning holds for every package name in the text, not only for
+// links: a name in an example or an instruction is a name the model can hand on,
+// and the stored text names an extension the instance may not have. The bundle
+// names only placeholders (`@cinatra-ai/<slug>`) and the agent-creation toolkit
+// that the dispatch rulebook describes, and finds every other agent through
+// `agent_list`.
+
+/** The agent-creation toolkit the dispatch rulebook names; it comes with every instance. */
+const TOOLKIT = new Set(["planner-agent", "code-reviewer-agent", "security-reviewer-agent", "lint-policy-agent"]);
+
+/** The names of the form `@cinatra-ai/<name>` and `cinatra_<name>` in a text, placeholders left out. */
+function namedPackages(text) {
+  const names = [];
+  for (const m of text.matchAll(/(?:@cinatra-ai\/|\bcinatra_)([a-z0-9][a-z0-9-]*)/g)) names.push(m[1]);
+  for (const m of text.matchAll(/@cinatra-ai\/\{([^}]*)\}/g)) {
+    for (const part of m[1].split(",")) names.push(part.trim());
+  }
+  return names;
+}
+
+describe("package names in the text (cinatra#5409)", () => {
+  it("no shipped page names an agent other than the toolkit", () => {
+    const named = [];
+    for (const { name, text } of shippedPages()) {
+      for (const pkg of namedPackages(text)) {
+        if (pkg === "chat-assistant-core-skill" || TOOLKIT.has(pkg)) continue;
+        if (/-agent$/.test(pkg) || /-artifact$/.test(pkg) || /-connector$/.test(pkg)) named.push(`${name}: ${pkg}`);
+      }
+    }
+    assert.deepEqual(named, [], "name an agent through the <slug> placeholder, or find it with agent_list");
+  });
+
+  it("a CMS edit finds its content-editor agent through agent_list", () => {
+    const skill = readFileSync(path.join(SKILL_DIR, "SKILL.md"), "utf8").replace(/\s+/g, " ");
+    assert.match(skill, /Dispatch it with the `packageName` that `agent_list` returns; never write a package name from memory\./);
+    assert.match(skill, /lists no content-editor agent for that CMS, say that none is installed here/);
+  });
+
+  it("the skill watches no agent package", () => {
+    const raw = readFileSync(path.join(SKILL_DIR, "SKILL.md"), "utf8");
+    const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/.exec(raw)?.[1] ?? "";
+    assert.doesNotMatch(frontmatter, /^\s*packages:\s*$/m, "no packages: list in cinatra-watches");
+  });
+});
