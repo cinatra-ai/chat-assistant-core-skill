@@ -26,7 +26,7 @@ Returns a ranked list of installed artifact extensions matching the query — ea
 
 **If one strong match:** proceed with that extension.
 
-**If multiple matches:** ask the user which they meant. Example: "I see two candidates — `marketing-icp-artifact` (target buyer persona) and `competitive-analysis-artifact` (market positioning). Which were you after?"
+**If multiple matches:** ask the user which they meant. Example: "I see two candidates — `<first packageName>` (<its label>) and `<second packageName>` (<its label>). Which were you after?", with each `packageName` and `label` as the search returned them.
 
 **If no matches:** tell the user honestly. Example: "I don't see an installed artifact extension matching 'X'. The available types are: <list from the search>. Want to pick one of those, or should I help you publish a new extension instead?"
 
@@ -38,7 +38,7 @@ When the matched extension has `hasAuthoringSkill: true`, call `artifact_extensi
 
 ## Step 4 — Gather inputs
 
-The authoring skill enumerates inputs (e.g., "company name", "target industry", "key pain points"). Ask the user. **Do not invent values.** If you have access to relevant agents (e.g., `web_scrape_agent`) and the user is okay with it, you can dispatch them to fetch source data — but always make the fact explicit ("I'll scrape ACME's homepage to ground the ICP — okay?").
+The authoring skill enumerates inputs (e.g., "company name", "target industry", "key pain points"). Ask the user. **Do not invent values.** If `agent_list` lists a relevant installed agent (e.g., one that fetches web pages) and the user is okay with it, you can dispatch them to fetch source data — but always make the fact explicit ("I'll scrape ACME's homepage to ground the ICP — okay?").
 
 ## Step 5 — Compose the content
 
@@ -50,7 +50,7 @@ Call `artifact_authoring_emit`:
 
 ```
 artifact_authoring_emit({
-  extension: "@cinatra-ai/marketing-icp-artifact",
+  extension: "<the packageName artifact_extension_search returned>",
   content: "<your composed markdown>",
   declaredMime: "text/markdown",   // must be in manifest.authorableMimes (text only)
   title: "<user-friendly title — e.g. 'ACME Corp ICP'>",

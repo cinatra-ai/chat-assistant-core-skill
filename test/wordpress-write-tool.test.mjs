@@ -82,7 +82,7 @@ describe("the WordPress read tool and write tool", () => {
     assert.ok(line.includes(`\`${READ_TOOL}\``), "the lookup reads through the read tool");
     assert.ok(line.includes("`ewpa/get-posts`"), "the lookup names the read ability");
     assert.equal(line.includes(WRITE_TOOL), false, "the lookup does not name the write tool");
-    assert.ok(line.includes("`agent_run` `@cinatra-ai/wordpress-agent`"), "the edit is dispatched to the agent");
+    assert.ok(line.includes("`agent_run` the WordPress content-editor agent's `packageName` from `agent_list`"), "the edit is dispatched to the agent agent_list returns");
   });
 
   it("no line sends a write ability through the read tool", () => {
