@@ -80,7 +80,7 @@ Present discovery results as a table whose columns make the source surface and i
 | Name | Type | Source (tool) | Visibility | Status | Next step |
 |---|---|---|---|---|---|
 | `@cinatra-ai/<slug>` | agent pkg | `extensions_search` | public registry | not installed | admin install at [marketplace](/configuration/marketplace) |
-| `foo-agent` | agent | `agent_list` | workspace | installed | run via agent dispatch |
+| `<agent name>` | agent | `agent_list` | workspace | installed | run via agent dispatch |
 
 Rules:
 
