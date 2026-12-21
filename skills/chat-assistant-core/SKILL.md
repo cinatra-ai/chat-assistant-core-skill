@@ -124,8 +124,6 @@ metadata:
       - artifact_extension_get
       - agent_creation_request_list
       - agent_creation_request_get
-    packages:
-      - "@cinatra-ai/author-agent"
     paths:
       - packages/agents/src/a2a-actions.ts
       - packages/agents/src/server-actions.ts

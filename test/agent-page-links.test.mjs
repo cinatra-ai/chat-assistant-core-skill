@@ -66,8 +66,12 @@ describe("agent page links (cinatra#5409)", () => {
 // that the dispatch rulebook describes, and finds every other agent through
 // `agent_list`.
 
-/** The agent-creation toolkit the dispatch rulebook names; it comes with every instance. */
-const TOOLKIT = new Set(["planner-agent", "code-reviewer-agent", "security-reviewer-agent", "lint-policy-agent"]);
+/**
+ * The agent-creation toolkit the dispatch rulebook names, and the author agent the
+ * hand-off of a new agent starts (cinatra#6322); each is a required extension and
+ * comes with every instance.
+ */
+const TOOLKIT = new Set(["planner-agent", "code-reviewer-agent", "security-reviewer-agent", "lint-policy-agent", "author-agent"]);
 
 /** This package's own name. */
 const OWN = "chat-assistant-core-skill";
