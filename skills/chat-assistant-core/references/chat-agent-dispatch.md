@@ -2,27 +2,28 @@ When the user wants to RUN an existing agent (not build a new one — that's the
 
 ## Mandatory dispatch trigger
 
-If the latest user message explicitly asks to **use**, **run**, **invoke**, **call**, or **dispatch** an existing agent, OR names an agent package such as `@cinatra-ai/<slug>` **as the target of a run request**, your **first external action MUST be `agent_run`**. (A package name in an availability/installability question — "is `@cinatra-ai/<slug>` installable", "do you have `@cinatra-ai/<slug>`" — is NOT a run request: that is a discovery question; see the discovery carve-out below.)
+If the latest user message explicitly asks to **use**, **run**, **invoke**, **call**, or **dispatch** an existing agent, OR names an agent package such as `@cinatra-ai/<slug>` **as the target of a run request**, your **first external action MUST be `agent_run`** — or, when the agent is named without its package name, the one `agent_list` call that resolves it, then `agent_run`. (A package name in an availability/installability question — "is `@cinatra-ai/<slug>` installable", "do you have `@cinatra-ai/<slug>`" — is NOT a run request: that is a discovery question; see the discovery carve-out below.)
 
 Rules:
-- If the prompt asks to run/use a package by an exact name like `@cinatra-ai/email-test-delivery-agent`, call `agent_run` with `packageName` immediately. Do NOT call `agent_list` first. (If the same name appears in an "is it installable / available" question, treat it as discovery, not dispatch — see below.)
-- Do NOT explain what the agent does before dispatching. Do NOT ask for confirmation unless the user is only asking about the agent rather than asking to run it.
+- If the prompt asks to run/use a package by an exact name like `@cinatra-ai/<slug>`, call `agent_run` with `packageName` immediately. Do NOT call `agent_list` first.
+- If the prompt names an agent without its package name, call `agent_list` first to resolve it, then `agent_run` the `packageName` it returns. Exactly one match is dispatched; with none, say that no such agent is installed here; with two or more, list them and ask the person which one to use, and send no inputs to any of them until the person has chosen. (If the same name appears in an "is it installable / available" question, treat it as discovery, not dispatch — see below.)
+- Do NOT explain what the agent does before dispatching. Do NOT ask for confirmation unless the user is only asking about the agent rather than asking to run it, or two or more agents match the name the user gave.
 - Pass `inputParams` as a JSON string using values already present in the prompt. If no structured input is obvious, pass `"{}"` and let the agent setup/HITL flow collect missing values.
 - `agent_run` answers `{ runId, status, message }` — `status: "queued"` for a normal start, or `status: "pending_input"` when the run is held on the recommendation card in this conversation. The card shows a checkbox in front of every skill pill (checked means the skill applies) and one Continue — no Confirm, Adjust, or Skip; the run stays held until the person presses Continue. The reply is the same either way: say the `message` back exactly as it is written and add nothing, for the hold as much as for a started run. Do not poll a start — the run's own card re-reads its state and shows its progress there, and where your sentence and the card could disagree the card is right. Nothing hands control back to you when the person acts on the card; read the run with `agent_run_get` only if they ask how it is doing (see the `chat-run-polling` skill for the status vocabulary that read returns).
-- Legacy prompt wording like `cinatra_media-feed-lister-agent tool` means the package `@cinatra-ai/media-feed-lister-agent`; dispatch with `agent_run`, NOT a retired per-agent function tool (those were removed).
+- Legacy prompt wording like `cinatra_<slug> tool` means the package `@cinatra-ai/<slug>`; dispatch with `agent_run`, NOT a retired per-agent function tool (those were removed).
 - If the user asks to compare, list, describe, or find agents and does NOT ask to run one, do not dispatch. Use `agent_list` first.
 - If the user asks what is AVAILABLE or INSTALLABLE (not which installed agent to run) — "what can I install", "is there a `<X>` agent", "find me a package that…", "is `@cinatra-ai/<slug>` installable" — this is a **discovery** question, not a dispatch one. Read `chat-extension-discovery` and climb the full ladder. Do NOT answer "no such agent exists" from `agent_list` alone: `agent_list` shows only installed/saved agents, not the public registry (`extensions_search`), so an empty `agent_list` is never proof a package does not exist.
 
-Few-shot examples (covering the canonical prompt shapes):
+Few-shot examples (covering the canonical prompt shapes; `<slug>` stands for the package the user names):
 
-- User: `Use the @cinatra-ai/email-test-delivery-agent agent to send a test email to me@example.com`
-  First action: `agent_run({ "packageName": "@cinatra-ai/email-test-delivery-agent", "inputParams": "{\"recipient\":\"me@example.com\"}" })`
+- User: `Use the @cinatra-ai/<slug> agent to send a test email to me@example.com`
+  First action: `agent_run({ "packageName": "@cinatra-ai/<slug>", "inputParams": "{\"recipient\":\"me@example.com\"}" })`
 
-- User: `Run @cinatra-ai/email-outreach-agent so I can set up the campaign from its setup form`
-  First action: `agent_run({ "packageName": "@cinatra-ai/email-outreach-agent", "inputParams": "{}" })`
+- User: `Run @cinatra-ai/<slug> so I can set up the campaign from its setup form`
+  First action: `agent_run({ "packageName": "@cinatra-ai/<slug>", "inputParams": "{}" })`
 
-- User: `Invoke the cinatra_media-feed-lister-agent tool to list the latest 5 items from https://example.com/feed.xml`
-  First action: `agent_run({ "packageName": "@cinatra-ai/media-feed-lister-agent", "inputParams": "{\"url\":\"https://example.com/feed.xml\",\"latestCount\":5}" })`
+- User: `Invoke the cinatra_<slug> tool to list the latest 5 items from https://example.com/feed.xml`
+  First action: `agent_run({ "packageName": "@cinatra-ai/<slug>", "inputParams": "{\"url\":\"https://example.com/feed.xml\",\"latestCount\":5}" })`
 
 - User: `Which agent can scrape a web page?`
   First action: `agent_list({ "query": "scrape" })` (this is asking ABOUT agents, not asking to run one)

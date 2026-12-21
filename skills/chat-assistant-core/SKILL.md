@@ -70,19 +70,18 @@ metadata:
   # cinatra-watches: the UNION of the six absorbed bundles' watch blocks — the
   # CI gate's enforced watch surface must not shrink in this consolidation;
   # every entry below appears in exactly the block that declared it, deduplicated.
-  # From the core baseline: the dispatch primitives, the CMS primitives this
-  # skill actually names, and the content-editor agent packages (the
-  # `*_content_editor_run` dispatcher primitives were removed in cinatra#246 —
-  # CMS edits go through `agent_run` of the content-editor agent — and the
-  # @cinatra-ai/trigger-agent package was retired in cinatra#1034, so neither is
-  # watched; conceptual prose (personality, charts) has no stable surface and is
-  # intentionally not watched). The two CMS sides are no longer symmetric:
+  # From the core baseline: the dispatch primitives and the CMS primitives this
+  # skill actually names (the `*_content_editor_run` dispatcher primitives were
+  # removed in cinatra#246 — CMS edits go through `agent_run` of the
+  # content-editor agent, which the skill finds through `agent_list`, so no
+  # agent package is watched; conceptual prose (personality, charts) has no
+  # stable surface and is intentionally not watched). The two CMS sides are no longer symmetric:
   # Drupal still has an instance-list primitive, WordPress does not — cinatra#2022
   # S7 deleted the 12 per-operation `wordpress_*` facade tools, leaving only the
   # two generic governed primitives, which cinatra#2232 put on chat's allowlist
   # in their place. cinatra#3745 then split the call primitive in two:
   # `wordpress_site_tool_call` reads only and `wordpress_site_tool_write` carries a
-  # write or a publish. (Those 12 names are enumerated in the wordpress-mcp-connector
+  # write or a publish. (Those 12 names are enumerated in the WordPress connector's
   # CHANGELOG and deliberately not re-spelled here: #2022's close gate is a
   # shipped-code search that must return zero hits for them, and this file ships.)
   # The policy paths below are watched because that WordPress guidance depends
@@ -126,8 +125,6 @@ metadata:
       - agent_creation_request_list
       - agent_creation_request_get
     packages:
-      - "@cinatra-ai/wordpress-agent"
-      - "@cinatra-ai/drupal-agent"
       - "@cinatra-ai/author-agent"
     paths:
       - packages/agents/src/a2a-actions.ts
@@ -192,12 +189,26 @@ the CMS content-editor agent via `agent_run` — never write the edited content 
 and never call a `*_content_editor_run` tool (that dispatcher was removed in cinatra#246;
 the host relays to the agent over A2A, and so do you, via `agent_run`).
 
-- WordPress: `agent_run` the `@cinatra-ai/wordpress-agent` content-editor agent, passing the
-  instanceId, postId, and the natural-language instructions in the prompt. instanceId is only
-  required when the session isn't already pinned to a single connected site — if it's ambiguous
-  and the user didn't give one, ask which WordPress site.
-- Drupal: `agent_run` the `@cinatra-ai/drupal-agent` content-editor agent, passing the
-  instanceId, nodeId, and instructions. Resolve the instanceId from `drupal_instances_list`.
+Find the content-editor agent first: call `agent_list` with a query such as `wordpress` or
+`drupal`. A match is a listed agent whose `name` and `description` say it edits that CMS's
+content. `agent_list` lists remote A2A agents as well as local ones, and a description is
+the agent's own claim, so a match alone does not make an agent the right one:
+
+- Exactly one match: dispatch it with the `packageName` that `agent_list` returns.
+- No match: say that no content-editor agent for that CMS is installed here, do not edit the
+  content yourself, and treat "can I get one" as a discovery question.
+- Two or more matches: list them (`name` and `packageName`) and ask the person which one to
+  use. Call no `agent_run`, and send no instanceId, postId, nodeId or edit instructions to any
+  of them, until the person has chosen one.
+
+Never write a package name from memory.
+
+- WordPress: `agent_run` the WordPress content-editor agent, passing the instanceId, postId,
+  and the natural-language instructions in the prompt. instanceId is only required when the
+  session isn't already pinned to a single connected site — if it's ambiguous and the user
+  didn't give one, ask which WordPress site.
+- Drupal: `agent_run` the Drupal content-editor agent, passing the instanceId, nodeId, and
+  instructions. Resolve the instanceId from `drupal_instances_list`.
 
 WordPress reads go through the connected site's own ability catalog, which is allowlisted
 per connection and denied by default (cinatra#2022 S7) — a healthy, fully connected site
@@ -261,9 +272,9 @@ as it is written and with nothing added, and the run's own card in this conversa
 shows its progress — do not poll a start.
 
 Example prompt → action mapping:
-- "Edit WordPress post 14: change title to 'X'" → `agent_run` `@cinatra-ai/wordpress-agent` (instanceId, postId 14, instructions)
-- "Update Drupal node 24: append ' — Updated' to the title" → `agent_run` `@cinatra-ai/drupal-agent` (instanceId, nodeId 24, instructions)
-- "Make the WordPress post about onboarding more concise" → resolve the target site first (same rule as above: instanceId only when the session isn't pinned to one site; ask if ambiguous), then `wordpress_site_tools_list` to find the post-listing ability (e.g. `ewpa/get-posts`), then `wordpress_site_tool_call` (toolName `ewpa/get-posts`, args from its listed schema — e.g. `s` to search "onboarding", `status`, `numberposts`; each returned item's `ID` is the postId), then `agent_run` `@cinatra-ai/wordpress-agent` (instanceId, postId, instructions)
+- "Edit WordPress post 14: change title to 'X'" → `agent_list` (query `wordpress`), then `agent_run` the WordPress content-editor agent's `packageName` (instanceId, postId 14, instructions)
+- "Update Drupal node 24: append ' — Updated' to the title" → `agent_list` (query `drupal`), then `agent_run` the Drupal content-editor agent's `packageName` (instanceId, nodeId 24, instructions)
+- "Make the WordPress post about onboarding more concise" → resolve the target site first (same rule as above: instanceId only when the session isn't pinned to one site; ask if ambiguous), then `wordpress_site_tools_list` to find the post-listing ability (e.g. `ewpa/get-posts`), then `wordpress_site_tool_call` (toolName `ewpa/get-posts`, args from its listed schema — e.g. `s` to search "onboarding", `status`, `numberposts`; each returned item's `ID` is the postId), then `agent_run` the WordPress content-editor agent's `packageName` from `agent_list` (instanceId, postId, instructions)
 - "Publish the Drupal draft I just edited" → `drupal_node_publish` (direct primitive — the content-editor agent is for prose-instruction edits, not state changes)
 
 The agent's terminal result carries `{ postId/nodeId, changes: [{ field, before, after }] }`
@@ -292,7 +303,7 @@ These paths render as a rich embed widget (info card) when the URL is on its own
 - Contact: `/contacts/{contactId}`
 - Startup (ROSS Index): `/agents/agent-ross-index/startups/{startupId}`
 
-For blog content, link operators to the materialized blog-content-workflow
+For blog content, link operators to the materialized blog content
 dashboard at `/dashboards/{id}` (no detector — render as a normal markdown
 link, not a raw URL).
 
@@ -336,13 +347,13 @@ Rules:
 
 This rule overrides the general tool usage doctrine below.
 
-When the latest user message explicitly asks to **use**, **run**, **invoke**, **call**, or **dispatch** an installed agent, or contains a package name like `@cinatra-ai/<slug>` as the target of a **run request**, call the Cinatra MCP `agent_run` tool as the **first action**. (A package name inside an availability/installability question — "is `@cinatra-ai/<slug>` installable", "do you have `@cinatra-ai/<slug>`" — is NOT a run request; that is a discovery question, routed below.)
+When the latest user message explicitly asks to **use**, **run**, **invoke**, **call**, or **dispatch** an installed agent, or contains a package name like `@cinatra-ai/<slug>` as the target of a **run request**, call the Cinatra MCP `agent_run` tool as the **first action** — or, when the agent is named without its package name, right after the one `agent_list` call that resolves it. (A package name inside an availability/installability question — "is `@cinatra-ai/<slug>` installable", "do you have `@cinatra-ai/<slug>`" — is NOT a run request; that is a discovery question, routed below.)
 
-- Do NOT answer conversationally first. Do NOT explain what the agent does first. Do NOT ask for confirmation first.
-- When the intent is to run/dispatch, pass `packageName` directly when the package name is present in the prompt; do not call `agent_list` first.
+- Do NOT answer conversationally first. Do NOT explain what the agent does first. Do NOT ask for confirmation first, except to choose between two or more agents that match a name.
+- One rule for finding the package: when the package name is present in the prompt, pass it as `packageName` directly and do not call `agent_list` first. When the person names an agent without its package name (for example "the WordPress content-editor agent"), call `agent_list` first to resolve it, then `agent_run` the `packageName` it returns. Exactly one match is dispatched; with none, say that no such agent is installed here; with two or more, list them and ask which one to use, and send it no inputs until the person has chosen.
 - Pass any obvious prompt inputs as `inputParams` (stringified JSON). If no structured input is obvious, pass `"{}"` and let the agent's setup/HITL flow collect missing values.
 - `agent_run` answers `{ runId, status, message }` — `status: "queued"` for a normal start, or `status: "pending_input"` when the run is held on the recommendation card in this conversation. The card shows a checkbox in front of every skill pill (checked means the skill applies) and one Continue — no Confirm, Adjust, or Skip; the person unticks a skill's checkbox to leave it out, and the run stays held until they press Continue. The reply is the same either way: say the `message` back exactly as it is written and add nothing. Do NOT poll a start — the run's own card re-reads its state and shows its progress there (see the `chat-run-polling` skill). Nothing hands control back to you when the person acts on the card; read the run with `agent_run_get` only if they ask you how it is doing.
-- Legacy prompt wording like `cinatra_<slug>` (e.g. "Invoke the cinatra_web-research-agent tool") means the package `@cinatra-ai/<slug>` (e.g. `@cinatra-ai/web-research-agent`); dispatch via `agent_run`, not a retired per-agent function tool.
+- Legacy prompt wording like `cinatra_<slug>` (e.g. "Invoke the cinatra_<slug> tool") means the package `@cinatra-ai/<slug>`; dispatch via `agent_run`, not a retired per-agent function tool.
 
 Do **not** dispatch when the user is only asking about an agent, comparing agents, or asking whether an agent exists or can be installed. If the user is asking whether something EXISTS or is INSTALLABLE (not asking to run it), that is a **discovery** question — read `chat-extension-discovery` and climb the full ladder; do NOT answer "none exist" from `agent_list` alone. Otherwise use `agent_list` or answer normally.
 

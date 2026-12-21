@@ -1,6 +1,6 @@
 When the user asks **what is available or installable** — not to run an installed agent (that's the `chat-agent-dispatch` skill) and not to build a new one (that's the `chat-extension-authoring` reference) — answer by **climbing the discovery ladder**, then scope your wording to exactly which probes ran.
 
-The failure this skill prevents: treating the local list (`agent_list`) as complete, never trusting the public-registry probe, and telling the user "none exist" when a package like `@cinatra-ai/blog-pipeline-agent` **is** published on the public registry. **An empty local list is never proof a package does not exist.**
+The failure this skill prevents: treating the local list (`agent_list`) as complete, never trusting the public-registry probe, and telling the user "none exist" when a package like `@cinatra-ai/<slug>` **is** published on the public registry. **An empty local list is never proof a package does not exist.**
 
 ## Trigger — availability/installability intent
 
@@ -9,7 +9,7 @@ Use this skill (do NOT dispatch or author) when the latest message is asking whe
 - "What can I install?" / "What's available?" / "What packages are out there?"
 - "Is there a `<X>` agent?" / "Do you have a blog agent?"
 - "Find me a package that scrapes a site."
-- "Is `@cinatra-ai/<slug>` installable?" / "Can I install `@cinatra-ai/blog-pipeline-agent`?"
+- "Is `@cinatra-ai/<slug>` installable?" / "Can I install `@cinatra-ai/<slug>`?"
 
 This is distinct from:
 
@@ -79,8 +79,8 @@ Present discovery results as a table whose columns make the source surface and i
 
 | Name | Type | Source (tool) | Visibility | Status | Next step |
 |---|---|---|---|---|---|
-| `@cinatra-ai/blog-pipeline-agent` | agent pkg | `extensions_search` | public registry | not installed | admin install at [marketplace](/configuration/marketplace) |
-| `foo-agent` | agent | `agent_list` | workspace | installed | run via agent dispatch |
+| `@cinatra-ai/<slug>` | agent pkg | `extensions_search` | public registry | not installed | admin install at [marketplace](/configuration/marketplace) |
+| `<agent name>` | agent | `agent_list` | workspace | installed | run via agent dispatch |
 
 Rules:
 
