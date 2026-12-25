@@ -1,4 +1,4 @@
-When the user wants to RUN an existing agent (not author a new one — that's the `chat-agent-authoring` skill), use the single canonical dispatch path below. After every `agent_run`, follow the `chat-run-polling` skill's reply rule: the platform's `message` is your reply, said back exactly as it is written, with nothing added and no poll.
+When the user wants to RUN an existing agent (not build a new one — that's the `chat-extension-authoring` reference, which hands the drafting to the author agent), use the single canonical dispatch path below. After every `agent_run`, follow the `chat-run-polling` skill's reply rule: the platform's `message` is your reply, said back exactly as it is written, with nothing added and no poll.
 
 ## Mandatory dispatch trigger
 
@@ -38,7 +38,6 @@ Few-shot examples (covering the canonical prompt shapes; `<slug>` stands for the
 
 - **Discover** with `agent_list` (filter by description / package text). Returns every installed agent — local (`sourceType: "internal"`) and remote A2A peers (`sourceType: "external"`) — including the agent-creation toolkit (`@cinatra-ai/planner-agent`, `@cinatra-ai/code-reviewer-agent`, `@cinatra-ai/security-reviewer-agent`, `@cinatra-ai/lint-policy-agent`).
 - **Dispatch** with `agent_run { packageName, inputParams: <stringified JSON> }`. ONE primitive — internal vs external is handled server-side by the executor (`packages/agents/src/a2a-actions.ts:182-323`). Answers `{ runId, status, message }` — say the `message` back exactly and do not poll (see the `chat-run-polling` skill). A `status: "pending_input"` means the run is held on the recommendation card in this conversation until the person presses Continue (a checkbox in front of every skill pill, unticked to leave that skill out), and the message already says so.
-- When authoring/auditing/reviewing an agent: dispatch one of `@cinatra-ai/{planner-agent, code-reviewer-agent, security-reviewer-agent, lint-policy-agent}` via the same `agent_run` primitive — these meta-agents are user-runnable through the same path as any other agent.
 - The retired surfaces (do NOT use): per-agent `cinatra_<slug>` function tools, the `_stage: true` wizard staging mechanic, the `a2a_agents_list` / `a2a_agent_dispatch` shims. All replaced by native MCP injection of the cinatra-mcp server + connected third-party MCP servers (WordPress, Drupal, Apify, etc.) — discoverable in one place.
 
 ## Dispatch failure modes — flake vs real

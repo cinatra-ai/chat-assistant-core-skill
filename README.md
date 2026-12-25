@@ -1,6 +1,6 @@
 # Cinatra Chat Assistant Core Skill
 
-The Cinatra chat assistant's always-loaded core: personality, response formatting, charts, platform capabilities, CMS content editing, critical rules, app-page linking, conversational flow, implementation bridging, tool usage, @mention routing, and credential safety. The router also carries five absorbed concern skills as one-hop references — agent dispatch, run replies, extension discovery, artifact creation, and appointment-schedule CTAs — so the assistant resolves them all from one bundle.
+The Cinatra chat assistant's always-loaded core: personality, response formatting, charts, platform capabilities, CMS content editing, critical rules, app-page linking, conversational flow, implementation bridging, tool usage, @mention routing, and credential safety. The router also carries six concern skills as one-hop references — agent dispatch, run replies, extension discovery, artifact creation, appointment-schedule CTAs, and the hand-off of a new agent to the author agent — so the assistant resolves them all from one bundle. The chat drafts no agent itself: it confirms the request and starts the author agent.
 
 **Install:** Install `@cinatra-ai/chat-assistant-core-skill` in your Cinatra instance. Assistants that list the `chat-assistant-core` slug in their skill bundle pick it up from the catalog.
 
@@ -25,3 +25,4 @@ The Cinatra chat assistant's always-loaded core: personality, response formattin
 - Climb the full extension-discovery ladder and scope answers to the surfaces actually probed
 - Create semantic artifacts through the installed artifact extension's authoring path
 - Persist booking-page URLs as campaign CTAs and keep credential handling safe by default
+- Hand a request for a new agent, once the user confirms it, to the author agent, which drafts it and files it as a proposal for an administrator

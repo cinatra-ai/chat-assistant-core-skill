@@ -1,4 +1,4 @@
-When the user asks **what is available or installable** — not to run an installed agent (that's the `chat-agent-dispatch` skill) and not to author a new one (that's `chat-extension-authoring-core` / `chat-agent-authoring`) — answer by **climbing the discovery ladder**, then scope your wording to exactly which probes ran.
+When the user asks **what is available or installable** — not to run an installed agent (that's the `chat-agent-dispatch` skill) and not to build a new one (that's the `chat-extension-authoring` reference) — answer by **climbing the discovery ladder**, then scope your wording to exactly which probes ran.
 
 The failure this skill prevents: treating the local list (`agent_list`) as complete, never trusting the public-registry probe, and telling the user "none exist" when a package like `@cinatra-ai/<slug>` **is** published on the public registry. **An empty local list is never proof a package does not exist.**
 
@@ -14,7 +14,7 @@ Use this skill (do NOT dispatch or author) when the latest message is asking whe
 This is distinct from:
 
 - **Run an installed agent** → `chat-agent-dispatch` (the `agent_run` path). "Use/run/invoke `@cinatra-ai/<slug>`."
-- **Build a new one** → `chat-extension-authoring-core` then the per-kind authoring skill. "Create an agent that…".
+- **Build a new one** → the `chat-extension-authoring` reference, which hands it to the author agent. "Create an agent that…".
 
 If the user asks to RUN a named package, that is dispatch, not discovery — even if you have not confirmed it is installed, follow `chat-agent-dispatch` (its resolver and error path handle a not-installed package). Discovery is for "is it there / what is there" questions.
 
