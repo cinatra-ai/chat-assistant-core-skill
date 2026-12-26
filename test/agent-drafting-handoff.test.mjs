@@ -2,8 +2,8 @@
 //
 // The chat assistant does not draft a new agent. It recognises the request,
 // confirms it with the user and starts the author agent, which drafts the
-// package with its own drafting skill and files it as a proposal once the user
-// releases it. These cases pin that: the hand-off reference exists and is
+// package with its own drafting skill, shows the draft on a step of its own and
+// files it as a proposal once the user sends it. These cases pin that: the hand-off reference exists and is
 // routed, it starts the author agent through agent_run after a confirmation,
 // and no page this package ships carries agent-drafting instructions (the flow
 // format, a package file template, a call of the proposal tool with a draft).
@@ -53,6 +53,13 @@ describe("the hand-off of a new agent to the author agent", () => {
     // The approvals screen lives on the notifications page.
     assert.match(text, /\[\/notifications\]\(\/notifications\)/);
     assert.doesNotMatch(text, /\/configuration\/agents\/approvals/);
+  });
+
+  it("says that the author agent shows its draft and files only what the user sends", () => {
+    const text = read(HANDOFF);
+    assert.match(text, /The author agent shows the user its draft on a step of its own/);
+    assert.match(text, /If they do not send it, the run ends and nothing is filed\./);
+    assert.doesNotMatch(text, /publish card/i);
   });
 
   it("forbids the chat to draft or to file a draft of its own", () => {
