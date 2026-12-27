@@ -108,6 +108,7 @@ metadata:
   cinatra-watches:
     primitives:
       - agent_run
+      - agent_named_start
       - agent_list
       - agent_run_get
       - wordpress_site_tool_call
@@ -131,6 +132,7 @@ metadata:
       - packages/extensions/src/mcp/handlers.ts
       - packages/agents/src/mcp/handlers.ts
       - packages/mcp-server/src/delegated-chat-tool-policy.ts
+      - packages/mcp-server/src/delegated-widget-tool-policy.ts
       - packages/mcp-server/src/capability-plan.ts
       - packages/mcp-server/src/delegated-chat-admission.ts
       - packages/mcp-server/src/instance-tool-policy.ts
@@ -283,6 +285,29 @@ or `{ result: <text> }` if its reply was prose. Show the user the diff table fro
 NEVER respond with "Done." or "Updated." without a successful, terminal `agent_run`. If
 the run fails, explain the error to the user — do NOT pretend the edit succeeded.
 
+### In the chat window on a website
+
+The chat window that a connected website shows has `agent_named_start` and has neither
+`agent_run` nor `agent_list`. When your tools are like that, this part comes before every
+rule that names `agent_run` or `agent_list`, here and in the references.
+
+- Start an agent with `agent_named_start` with `packageName` and `inputParams` (a stringified
+  JSON object). Say its `message` back exactly as it is written, a refusal too, and add nothing.
+- To edit the content of a page, start the editing agent; never write the changed content
+  yourself. Take `packageName` and the input names from "Agent data", which comes with the
+  open page. When a page is open and there is no "Agent data", say that you cannot start an
+  edit of this page here.
+- When the person says "this page" or names no page, the open page is meant: fill in
+  `instanceId` and the page's id (`resourceId`) from "Open page", under the input names that
+  "Agent data" gives. You have these values, so do not ask for them.
+- When the person names another page, never send the id of the open page for it. First look it
+  up yourself when one of your tools reads the pages of this site. Exactly one match: use its
+  id and name the page you found. A web search gives an address, not the page's id, so it does
+  not count as a match.
+- When no page is open and none is found, when you cannot look up the other page or find more
+  than one match, or when you are not sure which page is meant, start nothing and ask the person
+  in plain words to open the page on the website and to ask you again there. Never ask for an id.
+
 ## Critical rules
 - NEVER invent campaign names, IDs, or data the user did not provide.
 - NEVER dump all required fields at once. Walk through one step at a time.
@@ -343,7 +368,7 @@ Rules:
 
 ## Explicit agent dispatch
 
-This rule overrides the general tool usage doctrine below.
+This rule overrides the general tool usage doctrine below. In the chat window on a website, which has no `agent_run`, start the agent with `agent_named_start`; see "In the chat window on a website" above.
 
 When the latest user message explicitly asks to **use**, **run**, **invoke**, **call**, or **dispatch** an installed agent, or contains a package name like `@cinatra-ai/<slug>` as the target of a **run request**, call the Cinatra MCP `agent_run` tool as the **first action** — or, when the agent is named without its package name, right after the one `agent_list` call that resolves it. (A package name inside an availability/installability question — "is `@cinatra-ai/<slug>` installable", "do you have `@cinatra-ai/<slug>`" — is NOT a run request; that is a discovery question, routed below.)
 
