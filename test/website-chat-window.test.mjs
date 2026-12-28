@@ -34,6 +34,21 @@ function section(text, heading) {
   return flat((end === -1 ? rest : rest.slice(0, end)).join("\n"));
 }
 
+/** The entries of one list (`primitives` or `paths`) under `cinatra-watches` in the frontmatter. */
+function watched(key) {
+  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/.exec(raw)?.[1] ?? "";
+  const lines = frontmatter.split(/\r?\n/);
+  const start = lines.indexOf(`    ${key}:`, lines.indexOf("  cinatra-watches:"));
+  assert.notEqual(start, -1, `cinatra-watches has the list ${key}`);
+  const items = [];
+  for (const line of lines.slice(start + 1)) {
+    const item = /^ {6}- (\S+)$/.exec(line);
+    if (!item) break;
+    items.push(item[1]);
+  }
+  return items;
+}
+
 const website = section(raw, "### In the chat window on a website");
 
 describe("the chat window on a website (cinatra#7557)", () => {
@@ -49,7 +64,7 @@ describe("the chat window on a website (cinatra#7557)", () => {
   });
 
   it("uses the open page when the person names no other page", () => {
-    assert.match(website, /fill in `instanceId` and the page's id \(`resourceId`\) from "Open page"/);
+    assert.match(website, /When the person says "this page" or names no page, the open page is meant: fill in `instanceId` and the page's id \(`resourceId`\) from "Open page"/);
     assert.match(website, /do not ask for them/);
   });
 
@@ -61,20 +76,26 @@ describe("the chat window on a website (cinatra#7557)", () => {
   });
 
   it("asks in plain words when no page is found or it is not sure, and starts nothing", () => {
-    assert.match(website, /when you cannot look up the other page or find more than one match/);
-    assert.match(website, /start nothing and ask the person in plain words to open the page/);
+    assert.match(
+      website,
+      /When no page is open and none is found, when you cannot look up the other page or find more than one match, or when you are not sure which page is meant, start nothing and ask the person in plain words to open the page/,
+    );
     assert.match(website, /Never ask for an id/);
   });
 
   it("both places that order `agent_run` first point to this part", () => {
-    const pointer = /In the chat window on a website, which has no `agent_run`, start the agent with `agent_named_start`/;
-    assert.match(section(raw, "## Explicit agent dispatch"), pointer);
-    assert.match(section(dispatch, "## Mandatory dispatch trigger"), pointer);
+    assert.match(
+      section(raw, "## Explicit agent dispatch"),
+      /In the chat window on a website, which has no `agent_run`, start the agent with `agent_named_start`; see "In the chat window on a website" above\./,
+    );
+    assert.match(
+      section(dispatch, "## Mandatory dispatch trigger"),
+      /In the chat window on a website, which has no `agent_run`, start the agent with `agent_named_start` instead; the part "In the chat window on a website" of the core skill says how\./,
+    );
   });
 
   it("the skill watches the start and the tool list of this window", () => {
-    const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/.exec(raw)?.[1] ?? "";
-    assert.match(frontmatter, /^\s*- agent_named_start$/m);
-    assert.match(frontmatter, /^\s*- packages\/mcp-server\/src\/delegated-widget-tool-policy\.ts$/m);
+    assert.ok(watched("primitives").includes("agent_named_start"));
+    assert.ok(watched("paths").includes("packages/mcp-server/src/delegated-widget-tool-policy.ts"));
   });
 });
