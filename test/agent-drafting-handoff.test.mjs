@@ -59,6 +59,7 @@ describe("the hand-off of a new agent to the author agent", () => {
     const text = read(HANDOFF);
     assert.match(text, /The author agent shows the user its draft on a step of its own/);
     assert.match(text, /If they do not send it, the run ends and nothing is filed\./);
+    assert.match(text, /A sent draft is filed as a proposal/);
     assert.doesNotMatch(text, /publish card/i);
   });
 
