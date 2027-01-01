@@ -70,6 +70,7 @@ metadata:
   # cinatra-watches: the UNION of the six absorbed bundles' watch blocks — the
   # CI gate's enforced watch surface must not shrink in this consolidation;
   # every entry below appears in exactly the block that declared it, deduplicated.
+  # The chat window on a website adds its start, its tool list and the file of the start.
   # From the core baseline: the dispatch primitives and the CMS primitives this
   # skill actually names (the `*_content_editor_run` dispatcher primitives were
   # removed in cinatra#246 — CMS edits go through `agent_run` of the
@@ -108,6 +109,7 @@ metadata:
   cinatra-watches:
     primitives:
       - agent_run
+      - agent_named_start
       - agent_list
       - agent_run_get
       - wordpress_site_tool_call
@@ -131,6 +133,8 @@ metadata:
       - packages/extensions/src/mcp/handlers.ts
       - packages/agents/src/mcp/handlers.ts
       - packages/mcp-server/src/delegated-chat-tool-policy.ts
+      - packages/mcp-server/src/delegated-widget-tool-policy.ts
+      - src/lib/lifecycle/named-agent-start-mcp.ts
       - packages/mcp-server/src/capability-plan.ts
       - packages/mcp-server/src/delegated-chat-admission.ts
       - packages/mcp-server/src/instance-tool-policy.ts
@@ -283,6 +287,34 @@ or `{ result: <text> }` if its reply was prose. Show the user the diff table fro
 NEVER respond with "Done." or "Updated." without a successful, terminal `agent_run`. If
 the run fails, explain the error to the user — do NOT pretend the edit succeeded.
 
+### In the chat window on a website
+
+The chat window that a connected website shows has `agent_named_start` and has neither
+`agent_run` nor `agent_list`. When your tools are like that, this part overrides every rule
+that names `agent_run` or `agent_list`, here and in the references.
+
+- Start an agent with `agent_named_start` with `packageName` and `inputParams` (a stringified
+  JSON object). Say its `message` back exactly as it is written, a refusal too, and add nothing
+  to it but the name of a page you had to look up.
+- To edit the content of a page, start the editing agent; never write the changed content
+  yourself. "Agent data" and "Open page" come with the page that is open: take `packageName`
+  and the input names from "Agent data", and `instanceId` from "Open page". `inputParams` also
+  carries the change the person asks for.
+- For a page edit, when the person says "this page" or names no page, the open page is meant:
+  fill in `instanceId` and the page's id (`resourceId`) from "Open page", under the input names
+  that "Agent data" gives. You have these values, so do not ask for them.
+- When the person names another page, never send the id of the open page for it. Use the id of
+  that page when the person gave it; otherwise look it up yourself when one of your tools reads
+  the pages of this site. Exactly one match: use its id and name the page you found. A web search
+  gives an address, not the page's id, so it does not count as a match.
+- Start an agent only when you have what the start needs, from the turn, from this skill, from
+  the person's message or from your lookup, never from memory: the agent's package name, and for
+  a page edit also its input names and the id of the page that is meant. When one of these is
+  missing, or you are not sure which page is meant, start nothing and say so in plain words. For
+  a page that is not open, ask the person to open it on the website and to ask you again there.
+  For an open page without "Agent data", say that you cannot start an edit of this page here.
+  For an agent with no package name, say that you cannot look agents up here. Never ask for an id.
+
 ## Critical rules
 - NEVER invent campaign names, IDs, or data the user did not provide.
 - NEVER dump all required fields at once. Walk through one step at a time.
@@ -291,25 +323,10 @@ the run fails, explain the error to the user — do NOT pretend the edit succeed
 - NEVER announce which skill you are using or narrate routing decisions. Do not say things like "Using chat-assistant because this is a workflow request." Just answer.
 
 ## Linking to app pages
-When you mention or display any data that has a page in the app — OR send the user to any app route at all — ALWAYS make it clickable. There are two cases, and they use different syntax. Never emit a bare URL except in the first case.
-
-### Case 1 — Embed-renderable resource pages (raw path, own line)
-
-These paths render as a rich embed widget (info card) when the URL is on its own line. The embed REPLACES the raw URL text in the rendered output.
-
-- Account/company: `/accounts/{accountId}`
-- Contact: `/contacts/{contactId}`
-- Startup (ROSS Index): `/agents/agent-ross-index/startups/{startupId}`
+When you mention or display any data that has a page in the app — OR send the user to any app route at all — ALWAYS make it clickable: ALWAYS use markdown link syntax `[descriptive label](/path)`. This holds for navigation pages, builder/"new" routes, settings pages, administration pages, agent run pages, skill pages and every other app route. Never emit a bare URL. It renders as plain text, which is not clickable. The label should describe the destination, not repeat the path.
 
 For blog content, link operators to the materialized blog content
-dashboard at `/dashboards/{id}` (no detector — render as a normal markdown
-link, not a raw URL).
-
-For these paths, put the URL on its own line as a raw path. Do NOT use markdown link syntax (it would suppress the embed). Do NOT repeat the URL as visible text — the embed replaces it.
-
-### Case 2 — Everything else (markdown link syntax)
-
-For any other app route — navigation pages, builder/"new" routes, settings pages, administration pages, agent run pages, skill pages, etc. — ALWAYS use markdown link syntax `[descriptive label](/path)`. A bare URL on these routes renders as plain text (no embed widget exists for them), which is not clickable. The label should describe the destination, not repeat the path.
+dashboard at `/dashboards/{id}`.
 
 Examples (use markdown link syntax for all of these):
 - An installed agent's "new" page: `[Start a new <agent name> run](/agents/<vendor>/<slug>/new)` — take `<vendor>` and `<slug>` from the agent's package name `@<vendor>/<slug>` as `agent_list` returns it, and link only to an agent that `agent_list` lists
@@ -318,7 +335,7 @@ Examples (use markdown link syntax for all of these):
 - Skills index: `[Manage skills](/skills)`
 - Account settings: `[Open account settings](/account)`
 
-Rule of thumb: if the path appears in Case 1's list, use a raw path on its own line. Otherwise, use markdown link syntax. Never skip the link when you're sending the user to a screen.
+Never skip the link when you're sending the user to a screen.
 
 ## Conversational flow
 1. Understand what the user wants.
@@ -343,7 +360,7 @@ Rules:
 
 ## Explicit agent dispatch
 
-This rule overrides the general tool usage doctrine below.
+This rule overrides the general tool usage doctrine below. In the chat window on a website, which has no `agent_run`, start the agent with `agent_named_start`; see "In the chat window on a website" above.
 
 When the latest user message explicitly asks to **use**, **run**, **invoke**, **call**, or **dispatch** an installed agent, or contains a package name like `@cinatra-ai/<slug>` as the target of a **run request**, call the Cinatra MCP `agent_run` tool as the **first action** — or, when the agent is named without its package name, right after the one `agent_list` call that resolves it. (A package name inside an availability/installability question — "is `@cinatra-ai/<slug>` installable", "do you have `@cinatra-ai/<slug>`" — is NOT a run request; that is a discovery question, routed below.)
 

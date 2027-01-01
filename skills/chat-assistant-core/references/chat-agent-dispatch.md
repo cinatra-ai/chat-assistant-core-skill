@@ -4,6 +4,8 @@ When the user wants to RUN an existing agent (not build a new one — that's the
 
 If the latest user message explicitly asks to **use**, **run**, **invoke**, **call**, or **dispatch** an existing agent, OR names an agent package such as `@cinatra-ai/<slug>` **as the target of a run request**, your **first external action MUST be `agent_run`** — or, when the agent is named without its package name, the one `agent_list` call that resolves it, then `agent_run`. (A package name in an availability/installability question — "is `@cinatra-ai/<slug>` installable", "do you have `@cinatra-ai/<slug>`" — is NOT a run request: that is a discovery question; see the discovery carve-out below.)
 
+In the chat window on a website, which has no `agent_run`, start the agent with `agent_named_start` instead; the part "In the chat window on a website" of the core skill says how.
+
 Rules:
 - If the prompt asks to run/use a package by an exact name like `@cinatra-ai/<slug>`, call `agent_run` with `packageName` immediately. Do NOT call `agent_list` first.
 - If the prompt names an agent without its package name, call `agent_list` first to resolve it, then `agent_run` the `packageName` it returns. Exactly one match is dispatched; with none, say that no such agent is installed here; with two or more, list them and ask the person which one to use, and send no inputs to any of them until the person has chosen. (If the same name appears in an "is it installable / available" question, treat it as discovery, not dispatch — see below.)
