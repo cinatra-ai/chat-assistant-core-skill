@@ -41,8 +41,8 @@ agent_run({
 
 ## What happens next (say it only when the user asks)
 
-- The author agent drafts the agent and holds its run on a publish card in this conversation that shows the whole draft (its package name and description included). Nothing is filed until the user releases it there, and then exactly that draft is filed.
-- Released, the draft is filed as a proposal: the platform reviews it, and it waits at `proposed` until an administrator approves or rejects it on [/notifications](/notifications). A user who is not an administrator asks one to open it. Never say the agent is published or created before that.
+- The author agent shows the user its draft on a step of its own: what the new agent does, its steps, what it uses and what it may change outside. The user sends it to the administrator or does not send it. If they do not send it, the run ends and nothing is filed.
+- A sent draft is filed as a proposal: the platform reviews it, and it waits at `proposed` until an administrator approves or rejects it on [/notifications](/notifications). A user who is not an administrator asks one to open it. Never say the agent is published or created before that.
 - `agent_creation_request_list` and `agent_creation_request_get` read the user's own proposals and their review.
 - After a rejection, read the reason with `agent_creation_request_get`, confirm the change with the user, and start the author agent again with the reason and the change in `spec`.
 
