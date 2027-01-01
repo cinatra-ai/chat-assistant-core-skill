@@ -57,19 +57,22 @@ function watched(key) {
 const website = section(raw, "### In the chat window on a website");
 
 describe("the chat window on a website (cinatra#7557)", () => {
-  it("comes before every rule that names the tools this window does not have", () => {
-    assert.match(website, /When your tools are like that, this part comes before every rule that names `agent_run` or `agent_list`, here and in the references\./);
+  it("overrides every rule that names the tools this window does not have", () => {
+    assert.match(website, /When your tools are like that, this part overrides every rule that names `agent_run` or `agent_list`, here and in the references\./);
   });
 
-  it("starts an agent with the start this window has", () => {
+  it("starts an agent with the start this window has and adds nothing to its answer", () => {
     assert.match(website, /has `agent_named_start` and has neither `agent_run` nor `agent_list`/);
     assert.match(website, /`agent_named_start` with `packageName` and `inputParams` \(a stringified JSON object\)/);
-    assert.match(website, /`message` back exactly as it is written/);
+    assert.match(
+      website,
+      /Say its `message` back exactly as it is written, a refusal too, and add nothing to it but the name of a page you had to look up\./,
+    );
   });
 
-  it("takes the editing agent from the turn, never from memory", () => {
-    assert.match(website, /Take `packageName` and the input names from "Agent data"/);
-    assert.match(website, /When a page is open and there is no "Agent data", say that you cannot start an edit of this page here/);
+  it("starts the editing agent with the values of the turn and writes no content itself", () => {
+    assert.match(website, /To edit the content of a page, start the editing agent; never write the changed content yourself\./);
+    assert.match(website, /take `packageName` and the input names from "Agent data", and `instanceId` from "Open page"\./);
   });
 
   it("uses the open page when the person names no other page", () => {
@@ -84,15 +87,15 @@ describe("the chat window on a website (cinatra#7557)", () => {
     assert.match(website, /A web search gives an address, not the page's id/);
   });
 
-  it("starts nothing without the id of the page that is meant, whatever page is open", () => {
+  it("starts nothing without what the start needs, and says so in plain words", () => {
     assert.match(
       website,
-      /Start the editing agent only when you have the id of the page that is meant: the open page, or the one match of your lookup\./,
+      /Start an agent only when you have what the start needs, from the turn, from the person's message or from your lookup, never from memory: the agent's package name, and for a page edit also its input names and the id of the page that is meant\./,
     );
-    assert.match(
-      website,
-      /In every other case \(no page is open and none is found, you cannot look up the page they name, you find none or more than one, or you are not sure which page is meant\) start nothing and ask the person in plain words to open the page/,
-    );
+    assert.match(website, /When one of these is missing, or you are not sure which page is meant, start nothing and say so in plain words\./);
+    assert.match(website, /For a page that is not open, ask the person to open it on the website and to ask you again there\./);
+    assert.match(website, /For an open page without "Agent data", say that you cannot start an edit of this page here\./);
+    assert.match(website, /For an agent with no package name, say that you cannot look agents up here\./);
     assert.match(website, /Never ask for an id/);
   });
 
