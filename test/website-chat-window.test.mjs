@@ -73,24 +73,28 @@ describe("the chat window on a website (cinatra#7557)", () => {
   it("starts the editing agent with the values of the turn and writes no content itself", () => {
     assert.match(website, /To edit the content of a page, start the editing agent; never write the changed content yourself\./);
     assert.match(website, /take `packageName` and the input names from "Agent data", and `instanceId` from "Open page"\./);
+    assert.match(website, /`inputParams` also carries the change the person asks for\./);
   });
 
   it("uses the open page when the person names no other page", () => {
-    assert.match(website, /When the person says "this page" or names no page, the open page is meant: fill in `instanceId` and the page's id \(`resourceId`\) from "Open page"/);
-    assert.match(website, /do not ask for them/);
+    assert.match(
+      website,
+      /For a page edit, when the person says "this page" or names no page, the open page is meant: fill in `instanceId` and the page's id \(`resourceId`\) from "Open page", under the input names that "Agent data" gives\./,
+    );
+    assert.match(website, /You have these values, so do not ask for them\./);
   });
 
   it("looks another named page up itself, and only with a tool that reads the site", () => {
     assert.match(website, /names another page, never send the id of the open page for it/);
-    assert.match(website, /look it up yourself when one of your tools reads the pages of this site/);
-    assert.match(website, /Exactly one match: use its id and name the page you found/);
-    assert.match(website, /A web search gives an address, not the page's id/);
+    assert.match(website, /Use the id of that page when the person gave it; otherwise look it up yourself when one of your tools reads the pages of this site\./);
+    assert.match(website, /Exactly one match: use its id and name the page you found\./);
+    assert.match(website, /A web search gives an address, not the page's id, so it does not count as a match\./);
   });
 
   it("starts nothing without what the start needs, and says so in plain words", () => {
     assert.match(
       website,
-      /Start an agent only when you have what the start needs, from the turn, from the person's message or from your lookup, never from memory: the agent's package name, and for a page edit also its input names and the id of the page that is meant\./,
+      /Start an agent only when you have what the start needs, from the turn, from this skill, from the person's message or from your lookup, never from memory: the agent's package name, and for a page edit also its input names and the id of the page that is meant\./,
     );
     assert.match(website, /When one of these is missing, or you are not sure which page is meant, start nothing and say so in plain words\./);
     assert.match(website, /For a page that is not open, ask the person to open it on the website and to ask you again there\./);
@@ -113,5 +117,6 @@ describe("the chat window on a website (cinatra#7557)", () => {
   it("the skill watches the start and the tool list of this window", () => {
     assert.ok(watched("primitives").includes("agent_named_start"));
     assert.ok(watched("paths").includes("packages/mcp-server/src/delegated-widget-tool-policy.ts"));
+    assert.ok(watched("paths").includes("src/lib/lifecycle/named-agent-start-mcp.ts"));
   });
 });

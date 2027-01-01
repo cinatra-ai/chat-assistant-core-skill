@@ -70,6 +70,7 @@ metadata:
   # cinatra-watches: the UNION of the six absorbed bundles' watch blocks — the
   # CI gate's enforced watch surface must not shrink in this consolidation;
   # every entry below appears in exactly the block that declared it, deduplicated.
+  # The chat window on a website adds its start, its tool list and the file of the start.
   # From the core baseline: the dispatch primitives and the CMS primitives this
   # skill actually names (the `*_content_editor_run` dispatcher primitives were
   # removed in cinatra#246 — CMS edits go through `agent_run` of the
@@ -133,6 +134,7 @@ metadata:
       - packages/agents/src/mcp/handlers.ts
       - packages/mcp-server/src/delegated-chat-tool-policy.ts
       - packages/mcp-server/src/delegated-widget-tool-policy.ts
+      - src/lib/lifecycle/named-agent-start-mcp.ts
       - packages/mcp-server/src/capability-plan.ts
       - packages/mcp-server/src/delegated-chat-admission.ts
       - packages/mcp-server/src/instance-tool-policy.ts
@@ -296,21 +298,22 @@ that names `agent_run` or `agent_list`, here and in the references.
   to it but the name of a page you had to look up.
 - To edit the content of a page, start the editing agent; never write the changed content
   yourself. "Agent data" and "Open page" come with the page that is open: take `packageName`
-  and the input names from "Agent data", and `instanceId` from "Open page".
-- When the person says "this page" or names no page, the open page is meant: fill in
-  `instanceId` and the page's id (`resourceId`) from "Open page", under the input names that
-  "Agent data" gives. You have these values, so do not ask for them.
-- When the person names another page, never send the id of the open page for it. First look it
-  up yourself when one of your tools reads the pages of this site. Exactly one match: use its
-  id and name the page you found. A web search gives an address, not the page's id, so it does
-  not count as a match.
-- Start an agent only when you have what the start needs, from the turn, from the person's
-  message or from your lookup, never from memory: the agent's package name, and for a page edit
-  also its input names and the id of the page that is meant. When one of these is missing, or you
-  are not sure which page is meant, start nothing and say so in plain words. For a page that is
-  not open, ask the person to open it on the website and to ask you again there. For an open page
-  without "Agent data", say that you cannot start an edit of this page here. For an agent with
-  no package name, say that you cannot look agents up here. Never ask for an id.
+  and the input names from "Agent data", and `instanceId` from "Open page". `inputParams` also
+  carries the change the person asks for.
+- For a page edit, when the person says "this page" or names no page, the open page is meant:
+  fill in `instanceId` and the page's id (`resourceId`) from "Open page", under the input names
+  that "Agent data" gives. You have these values, so do not ask for them.
+- When the person names another page, never send the id of the open page for it. Use the id of
+  that page when the person gave it; otherwise look it up yourself when one of your tools reads
+  the pages of this site. Exactly one match: use its id and name the page you found. A web search
+  gives an address, not the page's id, so it does not count as a match.
+- Start an agent only when you have what the start needs, from the turn, from this skill, from
+  the person's message or from your lookup, never from memory: the agent's package name, and for
+  a page edit also its input names and the id of the page that is meant. When one of these is
+  missing, or you are not sure which page is meant, start nothing and say so in plain words. For
+  a page that is not open, ask the person to open it on the website and to ask you again there.
+  For an open page without "Agent data", say that you cannot start an edit of this page here.
+  For an agent with no package name, say that you cannot look agents up here. Never ask for an id.
 
 ## Critical rules
 - NEVER invent campaign names, IDs, or data the user did not provide.
