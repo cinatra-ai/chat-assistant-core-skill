@@ -37,8 +37,13 @@ function section(text, heading) {
 /** The entries of one list (`primitives` or `paths`) under `cinatra-watches` in the frontmatter. */
 function watched(key) {
   const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/.exec(raw)?.[1] ?? "";
-  const lines = frontmatter.split(/\r?\n/);
-  const start = lines.indexOf(`    ${key}:`, lines.indexOf("  cinatra-watches:"));
+  const all = frontmatter.split(/\r?\n/);
+  const head = all.indexOf("  cinatra-watches:");
+  assert.notEqual(head, -1, "the skill has cinatra-watches");
+  // The mapping ends at the first line that is not indented under its key.
+  const end = all.findIndex((line, i) => i > head && !line.startsWith("    "));
+  const lines = all.slice(head + 1, end === -1 ? all.length : end);
+  const start = lines.indexOf(`    ${key}:`);
   assert.notEqual(start, -1, `cinatra-watches has the list ${key}`);
   const items = [];
   for (const line of lines.slice(start + 1)) {
@@ -52,6 +57,10 @@ function watched(key) {
 const website = section(raw, "### In the chat window on a website");
 
 describe("the chat window on a website (cinatra#7557)", () => {
+  it("comes before every rule that names the tools this window does not have", () => {
+    assert.match(website, /When your tools are like that, this part comes before every rule that names `agent_run` or `agent_list`, here and in the references\./);
+  });
+
   it("starts an agent with the start this window has", () => {
     assert.match(website, /has `agent_named_start` and has neither `agent_run` nor `agent_list`/);
     assert.match(website, /`agent_named_start` with `packageName` and `inputParams` \(a stringified JSON object\)/);
@@ -75,10 +84,14 @@ describe("the chat window on a website (cinatra#7557)", () => {
     assert.match(website, /A web search gives an address, not the page's id/);
   });
 
-  it("asks in plain words when no page is found or it is not sure, and starts nothing", () => {
+  it("starts nothing without the id of the page that is meant, whatever page is open", () => {
     assert.match(
       website,
-      /When no page is open and none is found, when you cannot look up the other page or find more than one match, or when you are not sure which page is meant, start nothing and ask the person in plain words to open the page/,
+      /Start the editing agent only when you have the id of the page that is meant: the open page, or the one match of your lookup\./,
+    );
+    assert.match(
+      website,
+      /In every other case \(no page is open and none is found, you cannot look up the page they name, you find none or more than one, or you are not sure which page is meant\) start nothing and ask the person in plain words to open the page/,
     );
     assert.match(website, /Never ask for an id/);
   });
